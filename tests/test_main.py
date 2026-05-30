@@ -24,17 +24,18 @@ def test_get_scans_not_found(client):
     assert client.get("/scans/does-not-exist").status_code == 404
 
 
-def test_webhook_happy(client, stub_trigger):
+def test_webhook_happy(client, stub_trigger, stub_analyzers):
     sid = client.post("/scans", json={"url": "https://example.com"}).json()["scan_id"]
     payload = {"final_url": "https://example.com", "ad_slots": []}
     r = client.post(f"/webhook/brightdata?scan_id={sid}", json=payload)
     assert r.status_code == 200
     body = client.get(f"/scans/{sid}").json()
     assert body["status"] == "complete"
-    assert body["report"] == payload
+    assert body["report"]["page_url"] == "https://example.com"
+    assert body["report"]["risk_tier"] == "clean"
 
 
-def test_webhook_idempotent(client, stub_trigger):
+def test_webhook_idempotent(client, stub_trigger, stub_analyzers):
     sid = client.post("/scans", json={"url": "https://example.com"}).json()["scan_id"]
     r1 = client.post(
         f"/webhook/brightdata?scan_id={sid}", json={"final_url": "https://a.com"}
@@ -44,7 +45,7 @@ def test_webhook_idempotent(client, stub_trigger):
     )
     assert r1.status_code == 200 and r2.status_code == 200
     body = client.get(f"/scans/{sid}").json()
-    assert body["report"]["final_url"] == "https://b.com"
+    assert body["report"]["page_url"] == "https://b.com"
 
 
 def test_webhook_unknown_scan(client):
