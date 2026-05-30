@@ -86,7 +86,7 @@ async def webhook(scan_id: str, request: Request):
         if row is None:
             raise HTTPException(status_code=404, detail="unknown scan_id")
         try:
-            report = analyzers.run_analyzers(payload)
+            report = await analyzers.run_analyzers(payload)
             conn.execute(
                 """INSERT INTO reports(scan_id, json_blob) VALUES(?, ?)
                    ON CONFLICT(scan_id) DO UPDATE SET json_blob = excluded.json_blob""",

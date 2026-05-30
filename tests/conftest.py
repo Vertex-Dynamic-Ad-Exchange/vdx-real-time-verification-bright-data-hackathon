@@ -29,3 +29,19 @@ def stub_trigger(monkeypatch):
 
     monkeypatch.setattr(brightdata, "trigger_scrape", fake)
     return calls
+
+
+@pytest.fixture
+def stub_analyzers(monkeypatch):
+    import analyzers
+
+    async def fake(payload):
+        return {
+            "page_url": payload.get("final_url"),
+            "signals": [],
+            "fraud_signal_counts": {},
+            "risk_score": 0,
+            "risk_tier": "clean",
+        }
+
+    monkeypatch.setattr(analyzers, "run_analyzers", fake)
