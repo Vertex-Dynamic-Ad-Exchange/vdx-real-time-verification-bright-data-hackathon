@@ -15,7 +15,6 @@ import brightdata
 
 load_dotenv()
 DB_PATH = os.getenv("VDX_DB_PATH", "vdx.db")
-WEBHOOK_BASE_URL = os.getenv("WEBHOOK_BASE_URL", "").rstrip("/")
 
 
 def get_conn():
@@ -73,20 +72,32 @@ def post_scans(req: ScanRequest):
             (scan_id, str(req.url), "pending", now),
         )
         conn.commit()
-    webhook_url = f"{WEBHOOK_BASE_URL}/webhook/brightdata?scan_id={scan_id}"
-    brightdata.trigger_scrape(str(req.url), webhook_url)
+    brightdata.trigger_scrape(str(req.url), scan_id)
     return {"scan_id": scan_id}
 
 
-@app.post("/webhook/brightdata")
-async def webhook(scan_id: str, request: Request):
-    payload = await request.json()
+def _record(payload):
+    return payload[0] if isinstance(payload, list) and payload else payload
+
+
+def _resolve_scan_id(scan_id_query, payload):
+    if scan_id_query:
+        return scan_id_query
+    rec = _record(payload)
+    if isinstance(rec, dict):
+        return rec.get("scan_id")
+    return None
+
+
+async def _process_webhook(scan_id, payload):
+    if not scan_id:
+        return {"ok": True, "noop": "missing scan_id"}
     with get_conn() as conn:
         row = conn.execute("SELECT id FROM scans WHERE id = ?", (scan_id,)).fetchone()
         if row is None:
-            raise HTTPException(status_code=404, detail="unknown scan_id")
+            return {"ok": True, "noop": "unknown scan_id"}
         try:
-            report = await analyzers.run_analyzers(payload)
+            report = await analyzers.run_analyzers(_record(payload))
             conn.execute(
                 """INSERT INTO reports(scan_id, json_blob) VALUES(?, ?)
                    ON CONFLICT(scan_id) DO UPDATE SET json_blob = excluded.json_blob""",
@@ -101,6 +112,18 @@ async def webhook(scan_id: str, request: Request):
             conn.execute("UPDATE scans SET status = ? WHERE id = ?", ("error", scan_id))
         conn.commit()
     return {"ok": True}
+
+
+@app.post("/webhook/brightdata")
+async def webhook(request: Request, scan_id: str | None = None):
+    payload = await request.json()
+    return await _process_webhook(_resolve_scan_id(scan_id, payload), payload)
+
+
+@app.post("/")
+async def webhook_root(request: Request):
+    payload = await request.json()
+    return await _process_webhook(_resolve_scan_id(None, payload), payload)
 
 
 @app.get("/scans/{scan_id}")

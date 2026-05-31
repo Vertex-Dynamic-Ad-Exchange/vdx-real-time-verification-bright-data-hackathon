@@ -2,25 +2,23 @@ import os
 
 import httpx
 
-TRIGGER_URL = "https://api.brightdata.com/datasets/v3/trigger"
+TRIGGER_URL = "https://api.brightdata.com/dca/trigger"
 
 
-def trigger_scrape(url: str, webhook_url: str) -> str:
+def trigger_scrape(url: str, scan_id: str) -> str:
     api_key = os.getenv("BRIGHTDATA_API_KEY", "")
-    dataset_id = os.getenv("BRIGHTDATA_DATASET_ID", "")
+    collector_id = os.getenv("BRIGHTDATA_COLLECTOR_ID", "")
     resp = httpx.post(
         TRIGGER_URL,
         params={
-            "dataset_id": dataset_id,
-            "endpoint": webhook_url,
-            "format": "json",
-            "include_errors": "true",
+            "collector": collector_id,
+            "queue_next": 1,
         },
         headers={
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
         },
-        json=[{"url": url}],
+        json=[{"url": url, "scan_id": scan_id}],
         timeout=10.0,
     )
     resp.raise_for_status()

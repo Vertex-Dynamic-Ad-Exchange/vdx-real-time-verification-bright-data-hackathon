@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VDX — Real-Time Ad Fraud Verification</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans">
+  <header class="px-6 py-4 border-b border-slate-200">
+    <h1 class="text-xl font-semibold">VDX — Ad Fraud Verification</h1>
+    <p class="text-sm text-slate-500">Paste a URL. We scrape, analyze, and score.</p>
+  </header>
+
+  <main class="max-w-3xl mx-auto px-6 py-8 space-y-6">
+    <form id="scan-form" class="flex gap-2">
+      <input id="url-input" type="url" required
+             placeholder="https://example.com"
+             class="flex-1 border border-slate-300 rounded px-3 py-2">
+      <button id="scan-btn" type="submit"
+              class="bg-slate-900 text-white rounded px-4 py-2 hover:bg-slate-700">Scan</button>
+    </form>
+
+    <div>
+      <span id="status-pill"
+            class="inline-block rounded-full px-3 py-1 text-sm bg-slate-200 text-slate-700">idle</span>
+      <span id="elapsed" class="ml-2 text-sm text-slate-500"></span>
+    </div>
+
+    <section id="report" class="hidden space-y-6">
+      <div id="risk-badge" class="rounded-lg p-6 text-center"></div>
+      <div id="signal-groups" class="grid gap-4 sm:grid-cols-2"></div>
+      <div id="slot-table" class="hidden overflow-x-auto"></div>
+      <div id="screenshot" class="hidden"></div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

@@ -76,6 +76,33 @@ def test_analyze_ad_slots_malformed_skipped():
     assert analyzers.analyze_ad_slots(dom) == []
 
 
+def test_analyze_ad_slots_parsed_shape_clean():
+    dom = [{"slot_id": "a", "width_attr": 300, "height_attr": 250}]
+    assert analyzers.analyze_ad_slots(dom) == []
+
+
+def test_analyze_ad_slots_parsed_opacity_string():
+    dom = [
+        {
+            "slot_id": "hidden",
+            "width_attr": 300,
+            "height_attr": 250,
+            "opacity": "0",
+        }
+    ]
+    out = analyzers.analyze_ad_slots(dom)
+    assert any(s["type"] == "invisible_ad" for s in out)
+
+
+def test_analyze_ad_slots_parsed_no_stacking_false_positive():
+    dom = [
+        {"slot_id": "a", "width_attr": 300, "height_attr": 250},
+        {"slot_id": "b", "width_attr": 300, "height_attr": 250},
+    ]
+    out = analyzers.analyze_ad_slots(dom)
+    assert not any(s["type"] == "ad_stacking" for s in out)
+
+
 # --- analyze_redirects ---
 
 
