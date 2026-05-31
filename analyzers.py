@@ -62,19 +62,36 @@ def analyze_ad_slots(dom_snapshot):
 
     for slot in dom_snapshot:
         slot_id = slot.get("slot_id")
-        bbox = slot.get("bbox")
-        if slot_id is None or not isinstance(bbox, dict):
+        if slot_id is None:
             continue
-        try:
-            x = float(bbox["x"])
-            y = float(bbox["y"])
-            w = float(bbox["width"])
-            h = float(bbox["height"])
-        except (KeyError, TypeError, ValueError):
+        bbox = slot.get("bbox")
+        has_bbox = isinstance(bbox, dict)
+        if has_bbox:
+            try:
+                x = float(bbox["x"])
+                y = float(bbox["y"])
+                w = float(bbox["width"])
+                h = float(bbox["height"])
+            except (KeyError, TypeError, ValueError):
+                continue
+        elif slot.get("width_attr") is not None or slot.get("height_attr") is not None:
+            try:
+                w = float(slot.get("width_attr") or 0)
+                h = float(slot.get("height_attr") or 0)
+            except (TypeError, ValueError):
+                continue
+            x = y = 0.0
+        else:
             continue
 
+        opacity_raw = slot.get("opacity")
+        try:
+            opacity = float(opacity_raw) if opacity_raw not in (None, "") else None
+        except (TypeError, ValueError):
+            opacity = None
+
         invisible = (
-            slot.get("opacity") == 0
+            opacity == 0
             or slot.get("display") == "none"
             or slot.get("visibility") == "hidden"
             or x + w <= 0
@@ -102,12 +119,14 @@ def analyze_ad_slots(dom_snapshot):
                     "evidence": {"slot_id": slot_id, "width": w, "height": h},
                 }
             )
-        valid.append((slot_id, x, y, w, h))
+        valid.append((slot_id, x, y, w, h, has_bbox))
 
-    for i, (id1, x1, y1, w1, h1) in enumerate(valid):
+    for i, (id1, x1, y1, w1, h1, hb1) in enumerate(valid):
+        if not hb1:
+            continue
         stacked = []
-        for j, (id2, x2, y2, w2, h2) in enumerate(valid):
-            if i == j:
+        for j, (id2, x2, y2, w2, h2, hb2) in enumerate(valid):
+            if i == j or not hb2:
                 continue
             if not (x1 + w1 <= x2 or x2 + w2 <= x1 or y1 + h1 <= y2 or y2 + h2 <= y1):
                 stacked.append(id2)

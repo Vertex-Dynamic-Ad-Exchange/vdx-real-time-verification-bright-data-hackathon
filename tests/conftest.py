@@ -8,9 +8,8 @@ from fastapi.testclient import TestClient
 def client(tmp_path, monkeypatch):
     db_path = tmp_path / "test.db"
     monkeypatch.setenv("VDX_DB_PATH", str(db_path))
-    monkeypatch.setenv("WEBHOOK_BASE_URL", "http://test")
     monkeypatch.setenv("BRIGHTDATA_API_KEY", "test-key")
-    monkeypatch.setenv("BRIGHTDATA_DATASET_ID", "test-dataset")
+    monkeypatch.setenv("BRIGHTDATA_COLLECTOR_ID", "test-collector")
     import main
 
     importlib.reload(main)
